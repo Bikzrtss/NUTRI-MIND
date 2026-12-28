@@ -2234,18 +2234,21 @@ function makeCanvasTex(drawFn, w=512, h=512){
 
   // STATION 4 (05): Closed-Loop Fiscal Pillars & Verified Care Ticket
   const s4 = makeStation(4);
-  const ticketTex = makeCanvasTex((ctx, w, h) => {
+  const drawTicketTex = (lang) => makeCanvasTex((ctx, w, h) => {
+    const isID = lang === 'id';
     const grd = ctx.createLinearGradient(0, 0, w, h);
     grd.addColorStop(0, '#F2D88B'); grd.addColorStop(1, '#D1B06C');
     ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = '#071E49'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w-20, h-20);
     ctx.fillStyle = '#071E49';
     ctx.font = '800 56px Anybody, sans-serif';
-    ctx.textAlign = 'center'; ctx.fillText('BCR 1,68×', w/2, 118);
-    ctx.font = '600 26px IBM Plex Mono, monospace';
-    ctx.fillText('FCR30 TUNTAS — CUKAI TERPISAH', w/2, 180);
+    ctx.textAlign = 'center'; ctx.fillText(isID ? 'BCR 1,68×' : 'BCR 1.68×', w/2, 118);
+    ctx.font = '600 24px IBM Plex Mono, monospace';
+    ctx.fillText(isID ? 'FCR30 TUNTAS — CUKAI TERPISAH' : 'FCR30 CLOSED — SEPARATE EXCISE', w/2, 180);
   }, 512, 256);
-  const ticket = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.16), new THREE.MeshStandardMaterial({ map:ticketTex, roughness:0.32 }));
+  const ticketMat = new THREE.MeshStandardMaterial({ map:drawTicketTex(currentLang), roughness:0.32 });
+  const ticket = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 0.16), ticketMat);
+  langListeners.push(l => { ticketMat.map.dispose(); ticketMat.map = drawTicketTex(l); ticketMat.needsUpdate = true; });
   ticket.position.set(0, 2.05, -0.4); ticket.castShadow = true; s4.add(ticket);
   const pillarHeights = [0.75, 1.25, 1.75, 2.25];
   const pillarMats = [matRoyal, matGold, matSky, matGreen];
@@ -2453,37 +2456,46 @@ function makeCanvasTex(drawFn, w=512, h=512){
   const mPCB      = new THREE.MeshStandardMaterial({ color:'#0D4742', roughness:0.38, metalness:0.30 });
   const mQuartz   = new THREE.MeshPhysicalMaterial({ color:'#B5E0EA', roughness:0.07, metalness:0.06, transmission:0.68, thickness:0.55, transparent:true, opacity:0.74 });
 
-  // E-Ink Display Texture (Clean anonymous token, ZERO dots)
-  const einkTex = makeCanvasTex((ctx, w, h) => {
+  // Bilingual E-Ink Display Texture (Clean anonymous token, ZERO dots)
+  const drawEinkTex = (lang) => makeCanvasTex((ctx, w, h) => {
+    const isID = lang === 'id';
     ctx.fillStyle = '#F2F7FB'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#071E49'; ctx.fillRect(0, 0, w, 58);
     ctx.fillStyle = '#92D05D'; ctx.font = '700 21px IBM Plex Mono, monospace';
-    ctx.fillText('NMPE-01 | JALUR B (ANONIM)', 24, 37);
+    ctx.fillText(isID ? 'NMPE-01 | JALUR B (ANONIM)' : 'NMPE-01 | LANE B (ANONYMOUS)', 24, 37);
     ctx.fillStyle = '#071E49'; ctx.font = '800 44px Anybody, sans-serif';
     ctx.fillText('TOKEN NM-4821', 24, 128);
-    ctx.fillStyle = '#258F57'; ctx.fillRect(24, 152, 260, 44);
-    ctx.fillStyle = '#F7FAFD'; ctx.font = '700 21px IBM Plex Mono, monospace';
-    ctx.fillText('JENJANG 3 — TERJADWAL', 36, 181);
+    ctx.fillStyle = '#258F57'; ctx.fillRect(24, 152, 286, 44);
+    ctx.fillStyle = '#F7FAFD'; ctx.font = '700 20px IBM Plex Mono, monospace';
+    ctx.fillText(isID ? 'JENJANG 3 — TERJADWAL' : 'TIER 3 — SCHEDULED', 36, 181);
     ctx.fillStyle = '#234470'; ctx.font = '600 20px Atkinson Hyperlegible Next, sans-serif';
-    ctx.fillText('Hub Tele-Psikolog JKN | T_i = 10 hr', 24, 236);
-    ctx.fillText('Status 30 hari: TUNTAS (FCR30)', 24, 270);
+    ctx.fillText(isID ? 'Hub Tele-Psikolog JKN | T_i = 10 hr' : 'Regional Tele-Psych Hub | T_i = 10 d', 24, 236);
+    ctx.fillText(isID ? 'Status 30 hari: TUNTAS (FCR30)' : '30-Day Audit: COMPLETE (FCR30)', 24, 270);
   }, 512, 310);
 
-  // Batch QR & TTI Label Texture (BGN Navy + MBG Green + Sovereign Gold)
-  const ttiTex = makeCanvasTex((ctx, w, h) => {
+  // Bilingual Batch QR & TTI Label Texture (BGN Navy + MBG Green + Sovereign Gold)
+  const drawTtiTex = (lang) => makeCanvasTex((ctx, w, h) => {
+    const isID = lang === 'id';
     ctx.fillStyle = '#071E49'; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#F7FAFD'; ctx.fillRect(20, 20, 164, 164);
     ctx.fillStyle = '#071E49';
     const cells = [[0,0,3,3],[4,0,1,2],[6,0,3,3],[0,4,2,1],[3,3,2,2],[6,4,2,2],[0,6,3,3],[4,6,1,3],[6,7,3,2]];
     cells.forEach(([x,y,cw,ch]) => ctx.fillRect(34+x*15, 34+y*15, cw*14, ch*14));
     ctx.fillStyle = '#92D05D'; ctx.fillRect(204, 22, 288, 60);
-    ctx.fillStyle = '#071E49'; ctx.font = '700 26px IBM Plex Mono, monospace';
-    ctx.fillText('TTI: 101 MNT OK', 222, 61);
+    ctx.fillStyle = '#071E49'; ctx.font = '700 25px IBM Plex Mono, monospace';
+    ctx.fillText(isID ? 'TTI: 101 MNT OK' : 'TTI: 101 MIN OK', 220, 61);
     ctx.fillStyle = '#F2D88B'; ctx.font = '700 21px IBM Plex Mono, monospace';
-    ctx.fillText('SPPG MLG-07 | 3,8 KM', 204, 124);
+    ctx.fillText(isID ? 'SPPG MLG-07 | 3,8 KM' : 'SPPG MLG-07 | 3.8 KM', 204, 124);
     ctx.fillStyle = '#B5E0EA';
-    ctx.fillText('SLHS AKTIF | I_AMAN=1', 204, 162);
+    ctx.fillText(isID ? 'SLHS AKTIF | I_AMAN=1' : 'SLHS VALID | I_SAFE=1', 204, 162);
   }, 512, 204);
+
+  const einkMat = new THREE.MeshStandardMaterial({ map: drawEinkTex(currentLang), roughness: 0.62 });
+  const ttiMat  = new THREE.MeshStandardMaterial({ map: drawTtiTex(currentLang), roughness: 0.38 });
+  langListeners.push(l => {
+    einkMat.map.dispose(); einkMat.map = drawEinkTex(l); einkMat.needsUpdate = true;
+    ttiMat.map.dispose();  ttiMat.map  = drawTtiTex(l);  ttiMat.needsUpdate  = true;
+  });
 
   const assembly = new THREE.Group();
   scene.add(assembly);
@@ -2570,7 +2582,7 @@ function makeCanvasTex(drawFn, w=512, h=512){
     const g = parts.layar;
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.22, 1.50), mCeramic.clone());
     bezel.position.set(0, 1.56, 0.12); bezel.rotation.x = 0.34; bezel.castShadow = true; g.add(bezel);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 1.24), new THREE.MeshStandardMaterial({ map: einkTex, roughness: 0.62 }));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 1.24), einkMat);
     screen.position.set(0, 1.68, 0.16); screen.rotation.x = -Math.PI/2 + 0.34; g.add(screen);
     const barGlow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.06), mGreen.clone());
     barGlow.position.set(0, 1.38, 0.84); g.add(barGlow);
@@ -2598,7 +2610,7 @@ function makeCanvasTex(drawFn, w=512, h=512){
     const g = parts.gerbang;
     const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.34, 1.98), mNavy.clone());
     bridge.position.set(0, 0.22, 0); bridge.castShadow = true; g.add(bridge);
-    const qrPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.60), new THREE.MeshStandardMaterial({ map: ttiTex, roughness: 0.38 }));
+    const qrPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.60), ttiMat);
     qrPlate.position.set(0, 0.40, 0.52); qrPlate.rotation.x = -Math.PI/2; g.add(qrPlate);
     const slit = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.08, 0.14), mGreen.clone());
     slit.position.set(0, 0.22, 1.00); g.add(slit);
